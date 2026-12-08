@@ -145,13 +145,23 @@ const handlers = {
   }
 }
 
+// Calls Gemini and retries when Google says it is busy (503) or rate limited (429).
 async function callGemini(contents) {
-  const { data } = await axios.post(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-    { systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents, tools },
-    { headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY }, timeout: 25000 }
-  )
-  return data.candidates?.[0]?.content?.parts || []
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
+  const body = { systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents, tools }
+  const config = { headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY }, timeout: 25000 }
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const { data } = await axios.post(url, body, config)
+      return data.candidates?.[0]?.content?.parts || []
+    } catch (err) {
+      const status = err.response?.status
+      const retryable = status === 503 || status === 429
+      if (!retryable || attempt === 2) throw err
+      await new Promise(r => setTimeout(r, 1500 * (attempt + 1)))
+    }
+  }
 }
 
 // messages: [{ role: 'user' | 'assistant', content: string }]
