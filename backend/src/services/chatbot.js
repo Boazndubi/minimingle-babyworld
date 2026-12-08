@@ -3,7 +3,7 @@ const { Resend } = require('resend')
 const prisma = require('../prismaClient')
 const { getDeliveryFee } = require('../utils/delivery')
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash'
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash'
 const STORE_URL = process.env.STORE_URL || 'https://minimingle-babyworld.vercel.app'
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'boazbundi1@gmail.com'
 const WHATSAPP = 'https://wa.me/254112815454'
