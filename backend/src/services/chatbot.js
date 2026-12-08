@@ -145,23 +145,29 @@ const handlers = {
   }
 }
 
-// Calls Gemini and retries when Google says it is busy (503) or rate limited (429).
+// Tries the main model, then an optional fallback model, if Google is busy or slow.
 async function callGemini(contents) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
+  const models = [MODEL, process.env.GEMINI_FALLBACK_MODEL].filter(Boolean)
   const body = { systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents, tools }
-  const config = { headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY }, timeout: 25000 }
+  const config = { headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY }, timeout: 15000 }
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const { data } = await axios.post(url, body, config)
-      return data.candidates?.[0]?.content?.parts || []
-    } catch (err) {
-      const status = err.response?.status
-      const retryable = status === 503 || status === 429
-      if (!retryable || attempt === 2) throw err
-      await new Promise(r => setTimeout(r, 1500 * (attempt + 1)))
+  let lastErr
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+        const { data } = await axios.post(url, body, config)
+        return data.candidates?.[0]?.content?.parts || []
+      } catch (err) {
+        lastErr = err
+        const status = err.response?.status
+        const retryable = status === 503 || status === 429 || err.code === 'ECONNABORTED'
+        if (!retryable) throw err
+        console.error(`Gemini ${model} attempt ${attempt + 1} failed:`, status || err.code)
+      }
     }
   }
+  throw lastErr
 }
 
 // messages: [{ role: 'user' | 'assistant', content: string }]
