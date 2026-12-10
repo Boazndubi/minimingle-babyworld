@@ -1,7 +1,7 @@
 const express = require('express')
 const cors = require('cors')
 require('dotenv').config()
-
+const chatRoutes = require('./routes/chat')
 const authRoutes = require('./routes/auth')
 const productRoutes = require('./routes/products')
 const categoryRoutes = require('./routes/categories')
@@ -56,6 +56,8 @@ app.use('/api/upload', uploadRoutes)
 app.use('/api/mpesa', rateLimit(60 * 1000, 20), mpesaRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/pesapal', pesapalRoutes)
+app.use('/api/pesapal', pesapalRoutes)
+app.use('/api/chat', rateLimit(60 * 1000, 12), chatRoutes)
 // Only the public sign-up (POST) is rate limited, so the admin screens aren't throttled.
 const subscribeLimiter = rateLimit(15 * 60 * 1000, 10)
 app.use('/api/subscribers', (req, res, next) => (req.method === 'POST' ? subscribeLimiter(req, res, next) : next()), subscriberRoutes)

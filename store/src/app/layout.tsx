@@ -6,6 +6,7 @@ import TopBar from "@/components/TopBar";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ToasterProvider } from "@/components/ToasterProvider";
+import ChatWidget from "@/components/ChatWidget";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="min-h-screen">{children}</main>
         <Footer />
         <ToasterProvider />
+        <ChatWidget />
       </body>
     </html>
   );
